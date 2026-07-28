@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing Email Detection Engine | Scikit-Learn ML</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Navbar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">PhishGuard ML</span>
+          <span class="brand-sub">Scikit-Learn Security Engine</span>
+        </div>
+      </div>
+      
+      <div class="nav-links">
+        <button class="nav-btn active" data-tab="tab-analyzer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          Email Analyzer
+        </button>
+        <button class="nav-btn" data-tab="tab-metrics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Metrics & Confusion Matrix
+        </button>
+        <button class="nav-btn" data-tab="tab-dataset">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+          Dataset Inspector
+        </button>
+      </div>
+
+      <div class="status-pill">
+        <span class="status-dot green"></span>
+        <span id="model-status-text">Model Active</span>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- TAB 1: EMAIL ANALYZER -->
+      <section id="tab-analyzer" class="tab-pane active">
+        <div class="hero-banner">
+          <h1>Phishing Email Detection Model</h1>
+          <p>Classify suspicious email content and extract URL threat vectors in real-time using trained Scikit-learn machine learning classifiers.</p>
+        </div>
+
+        <!-- Presets Bar -->
+        <div class="presets-container">
+          <span class="presets-label">Load Test Preset:</span>
+          <button class="preset-chip phish" onclick="loadPreset('phish-bank')">⚠️ Bank Suspension Phish</button>
+          <button class="preset-chip phish" onclick="loadPreset('phish-password')">⚠️ Password Reset Phish</button>
+          <button class="preset-chip phish" onclick="loadPreset('phish-crypto')">⚠️ Crypto Wallet Phish</button>
+          <button class="preset-chip safe" onclick="loadPreset('safe-sprint')">✅ Safe Meeting Sync</button>
+          <button class="preset-chip safe" onclick="loadPreset('safe-newsletter')">✅ Tech Newsletter</button>
+        </div>
+
+        <div class="grid-analyzer">
+          <!-- Input Form Panel -->
+          <div class="card glass-card form-card">
+            <div class="card-header">
+              <h2>Email Content Input</h2>
+              <span class="badge">Text & Link Analysis</span>
+            </div>
+
+            <form id="email-form" onsubmit="analyzeEmail(event)">
+              <div class="form-group">
+                <label for="email-subject">Subject Line</label>
+                <input type="text" id="email-subject" placeholder="e.g. URGENT: Verify Your Account Immediately" autocomplete="off">
+              </div>
+
+              <div class="form-group">
+                <label for="email-sender">Sender Email (Optional)</label>
+                <input type="text" id="email-sender" placeholder="e.g. security-alert@bank-update.xyz" autocomplete="off">
+              </div>
+
+              <div class="form-group">
+                <label for="email-body">Email Body Content <span class="required">*</span></label>
+                <textarea id="email-body" rows="9" placeholder="Paste full email text or subject and URLs here..." required></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-analyze">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Scan & Classify Email
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Analysis Results Panel -->
+          <div class="card glass-card results-card" id="results-panel">
+            <div class="card-header">
+              <h2>Classification Results</h2>
+              <span class="badge" id="model-name-badge">Scikit-Learn Model</span>
+            </div>
+
+            <div class="results-empty" id="results-empty">
+              <div class="radar-scan"></div>
+              <p>Enter an email body or select a preset to analyze classification verdict, threat risk score, and URL indicators.</p>
+            </div>
+
+            <div class="results-content hidden" id="results-content">
+              <!-- Verdict Header -->
+              <div class="verdict-banner" id="verdict-banner">
+                <div class="verdict-badge" id="verdict-badge">SAFE EMAIL</div>
+                <div class="verdict-confidence" id="verdict-confidence">Confidence: 99.8%</div>
+              </div>
+
+              <!-- Risk Score Meter -->
+              <div class="risk-score-box">
+                <div class="risk-gauge-container">
+                  <svg class="gauge-svg" viewBox="0 0 100 100">
+                    <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                    <circle class="gauge-fill" id="gauge-fill" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/>
+                  </svg>
+                  <div class="gauge-text">
+                    <span class="gauge-val" id="risk-val">0%</span>
+                    <span class="gauge-lbl">Phish Risk</span>
+                  </div>
+                </div>
+                <div class="risk-details">
+                  <div class="risk-stat">
+                    <span class="stat-lbl">Threat Level:</span>
+                    <span class="stat-val" id="risk-level-tag">LOW</span>
+                  </div>
+                  <div class="risk-stat">
+                    <span class="stat-lbl">Phishing Prob:</span>
+                    <span class="stat-val" id="phish-prob-tag">0.0%</span>
+                  </div>
+                  <div class="risk-stat">
+                    <span class="stat-lbl">Safe Prob:</span>
+                    <span class="stat-val" id="safe-prob-tag">100.0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Threat Features Breakdown -->
+              <div class="threat-breakdown">
+                <h3>Extracted Threat Indicators</h3>
+                <ul class="threat-list" id="threat-list">
+                  <li class="none-detected">No malicious threat vectors detected.</li>
+                </ul>
+              </div>
+
+              <!-- Detected URLs -->
+              <div class="urls-breakdown">
+                <h3>Detected Links ({<span id="url-count-val">0</span>})</h3>
+                <div class="url-chips" id="url-chips">
+                  <span class="no-urls">No URLs found in email body.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: METRICS & CONFUSION MATRIX -->
+      <section id="tab-metrics" class="tab-pane">
+        <div class="hero-banner">
+          <h1>Model Evaluation & Metrics</h1>
+          <p>Scikit-Learn classifier accuracy, detailed confusion matrix, model comparisons, and top extracted features.</p>
+        </div>
+
+        <!-- Metric Stat Cards -->
+        <div class="metrics-grid">
+          <div class="card metric-card">
+            <span class="metric-lbl">Accuracy</span>
+            <span class="metric-val text-cyan" id="metric-acc">--%</span>
+            <span class="metric-sub">Overall Test Accuracy</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-lbl">Precision</span>
+            <span class="metric-val text-blue" id="metric-prec">--%</span>
+            <span class="metric-sub">Phishing Precision</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-lbl">Recall</span>
+            <span class="metric-val text-purple" id="metric-rec">--%</span>
+            <span class="metric-sub">Phishing Recall</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-lbl">F1-Score</span>
+            <span class="metric-val text-green" id="metric-f1">--%</span>
+            <span class="metric-sub">Harmonic Mean (F1)</span>
+          </div>
+        </div>
+
+        <div class="grid-metrics-details">
+          <!-- Confusion Matrix Card -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2>Confusion Matrix</h2>
+              <span class="badge">Test Dataset (N=<span id="cm-total">240</span>)</span>
+            </div>
+            
+            <div class="confusion-matrix-container">
+              <div class="cm-table">
+                <div class="cm-header-cell"></div>
+                <div class="cm-header-cell col-lbl">Predicted Safe</div>
+                <div class="cm-header-cell col-lbl">Predicted Phishing</div>
+
+                <div class="cm-row-lbl">Actual Safe</div>
+                <div class="cm-cell cell-tn">
+                  <span class="cm-count" id="cm-tn">0</span>
+                  <span class="cm-type">True Negative (TN)</span>
+                  <span class="cm-desc">Safe emails correctly predicted</span>
+                </div>
+                <div class="cm-cell cell-fp">
+                  <span class="cm-count" id="cm-fp">0</span>
+                  <span class="cm-type">False Positive (FP)</span>
+                  <span class="cm-desc">Safe emails flagged as Phishing</span>
+                </div>
+
+                <div class="cm-row-lbl">Actual Phishing</div>
+                <div class="cm-cell cell-fn">
+                  <span class="cm-count" id="cm-fn">0</span>
+                  <span class="cm-type">False Negative (FN)</span>
+                  <span class="cm-desc">Phishing emails missed</span>
+                </div>
+                <div class="cm-cell cell-tp">
+                  <span class="cm-count" id="cm-tp">0</span>
+                  <span class="cm-type">True Positive (TP)</span>
+                  <span class="cm-desc">Phishing emails correctly detected</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Feature Indicators Card -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2>Top Predictive Features</h2>
+              <span class="badge">Feature Importances</span>
+            </div>
+            
+            <div class="features-list" id="top-features-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Model Comparison Chart Card -->
+        <div class="card glass-card chart-card">
+          <div class="card-header">
+            <h2>Scikit-Learn Algorithm Comparison</h2>
+            <span class="badge">Cross-Validated Benchmarks</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="modelComparisonChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATASET INSPECTOR -->
+      <section id="tab-dataset" class="tab-pane">
+        <div class="hero-banner">
+          <h1>Dataset Inspector</h1>
+          <p>Explore, search, and inspect ground-truth phishing and legitimate training emails.</p>
+        </div>
+
+        <div class="card glass-card">
+          <div class="table-controls">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="dataset-search" placeholder="Search dataset subject, body, or sender..." oninput="onSearchInput()">
+            </div>
+            
+            <div class="filter-tabs">
+              <button class="filter-btn active" onclick="setDatasetFilter('all')">All</button>
+              <button class="filter-btn" onclick="setDatasetFilter('Phishing')">Phishing</button>
+              <button class="filter-btn" onclick="setDatasetFilter('Safe')">Safe</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Label</th>
+                  <th>Sender</th>
+                  <th>Subject</th>
+                  <th>Body Snippet</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="dataset-tbody">
+                <tr><td colspan="5" class="loading-td">Loading dataset...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination-bar">
+            <span class="page-info" id="page-info">Showing 1-10 of 1200</span>
+            <div class="page-btns">
+              <button class="btn btn-sm" id="btn-prev" onclick="changePage(-1)">Previous</button>
+              <button class="btn btn-sm" id="btn-next" onclick="changePage(1)">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Phishing Email Detection Model &copy; 2026 | Built with Python, Scikit-Learn & FastAPI</p>
+    </footer>
+  </div>
+
+  <!-- Email Details Modal -->
+  <div class="modal-overlay hidden" id="email-modal">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Email Sample Details</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row"><span class="lbl">Label:</span> <span id="modal-label" class="badge">--</span></div>
+        <div class="modal-row"><span class="lbl">Sender:</span> <span id="modal-sender">--</span></div>
+        <div class="modal-row"><span class="lbl">Subject:</span> <span id="modal-subject">--</span></div>
+        <hr class="divider">
+        <div class="modal-body-text" id="modal-body-text"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="useSampleInAnalyzer()">Test in Analyzer</button>
+        <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
